@@ -1,0 +1,378 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09271d">
+<title>老乐乐团 · 圣诞奇境柏雨涵队长 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;color:#fff8df;
+ font-family:system-ui,"Microsoft YaHei",sans-serif;
+ background:radial-gradient(ellipse at 50% 25%,#24543a,#09271d 65%,#041710);
+ min-height:100vh;overflow-x:hidden
+}
+header{text-align:center;padding:35px 15px 10px}
+h1{font-size:36px;color:#f8d987;text-shadow:0 0 22px #f5c65c;margin:5px}
+.subtitle{color:#e6d8ad;letter-spacing:4px;font-size:12px}
+main{max-width:760px;margin:auto;padding:15px}
+.tree-area{text-align:center;position:relative;padding:20px 0}
+.tree{font-size:180px;line-height:1.2;filter:drop-shadow(0 0 24px #e8c66b);animation:glow 2s infinite alternate}
+@keyframes glow{to{filter:drop-shadow(0 0 40px #ffe69a)}}
+.star{font-size:45px;color:#ffdf72;text-shadow:0 0 25px gold}
+.message{color:#f7df9e;font-size:15px;margin-top:10px}
+.panel{
+ background:#ffffff12;border:1px solid #d7b96b66;
+ border-radius:18px;padding:20px;margin:18px 0;
+ backdrop-filter:blur(8px)
+}
+h2{color:#f5d78e;font-size:19px;margin-top:0}
+input,textarea{
+ width:100%;padding:13px;margin:7px 0;
+ border:1px solid #d8c18a66;border-radius:10px;
+ background:#071d16;color:white;font-size:16px;
+}
+input::placeholder,textarea::placeholder{color:#c9c4ae}
+textarea{min-height:85px;resize:vertical}
+button{
+ border:0;border-radius:10px;padding:11px 17px;
+ background:linear-gradient(135deg,#f7df9e,#c69a45);
+ color:#173324;font-weight:bold;cursor:pointer;margin:5px;
+}
+button:hover{filter:brightness(1.12)}
+button:active{transform:scale(.97)}
+.wish{
+ padding:15px;margin:12px 0;border-radius:12px;
+ background:#ffffff12;border:1px solid #e5d29a33;
+ overflow-wrap:anywhere
+}
+.wish strong{color:#f5d78e}
+.wish p{white-space:pre-wrap;overflow-wrap:anywhere}
+.wish small{color:#c9c4ae}
+.actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.actions button{font-size:13px;padding:9px 12px}
+.reply-list{margin:10px 0 0 12px;padding-left:12px;border-left:2px solid #d7b96b66}
+.reply{font-size:13px;color:#e6d8ad;margin:8px 0;overflow-wrap:anywhere}
+.reply-input{margin-top:10px}
+footer{text-align:center;padding:30px;color:#cbbd93;font-size:12px}
+.snow{
+ position:fixed;top:-15px;color:white;pointer-events:none;
+ animation:fall linear forwards;z-index:5
+}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.empty{text-align:center;color:#cbbd93;padding:20px}
+#status,#giftMessage{color:#f5d78e;min-height:20px}
+.toolbar{display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:480px){
+ h1{font-size:29px}
+ .tree{font-size:145px}
+ .panel{padding:15px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="subtitle">CHRISTMAS WONDERLAND · 2026</div>
+ <h1>🎄 老乐乐团 🎄</h1>
+ <div class="subtitle">让每一份祝福，都成为树上的星光</div>
+</header>
+
+<main>
+ <section class="tree-area">
+  <div class="star">✦</div>
+  <div class="tree">🎄</div>
+  <div class="message">愿这个冬天，温暖与快乐常伴左右</div>
+ </section>
+
+ <section class="panel">
+  <h2>✨ 挂上你的圣诞祝福</h2>
+  <input id="name" maxlength="24" placeholder="请输入你的昵称">
+  <textarea id="wish" maxlength="300" placeholder="写下你想对朋友说的话……"></textarea>
+  <button type="button" onclick="addWish()">🎄 挂上祝福</button>
+  <p id="status" role="status"></p>
+ </section>
+
+ <section class="panel">
+  <h2>💌 老乐乐团祝福墙</h2>
+  <div id="wishes"><div class="empty">第一份祝福，等你来写。</div></div>
+  <div class="toolbar">
+   <button type="button" onclick="exportMemories()">📥 导出回忆</button>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2>🎁 圣诞礼物</h2>
+  <p>送给老乐乐团的朋友一份小小惊喜。</p>
+  <button type="button" onclick="sendGift('⭐ 星星')">⭐ 星星</button>
+  <button type="button" onclick="sendGift('🔔 铃铛')">🔔 铃铛</button>
+  <button type="button" onclick="sendGift('🎁 礼物盒')">🎁 礼物盒</button>
+  <p id="giftMessage"></p>
+ </section>
+</main>
+
+<footer>
+ 老乐乐团 Christmas Wonderland<br>
+ 愿每一年，都有新的故事和回忆。❤️
+</footer>
+
+<script>
+"use strict";
+
+const KEY="laolele_christmas_wishes_v2";
+const GIFT_KEY="laolele_christmas_gifts_v2";
+
+let data=[];
+let gifts=[];
+
+function load(key,fallback){
+ try{
+  const value=JSON.parse(localStorage.getItem(key)||"null");
+  return Array.isArray(value)?value:fallback;
+ }catch(e){
+  return fallback;
+ }
+}
+
+data=load(KEY,[]);
+gifts=load(GIFT_KEY,[]);
+
+function save(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(data));
+  render();
+  return true;
+ }catch(e){
+  alert("保存失败，请检查浏览器存储权限或空间。");
+  return false;
+ }
+}
+
+function saveGifts(){
+ try{
+  localStorage.setItem(GIFT_KEY,JSON.stringify(gifts));
+  return true;
+ }catch(e){
+  alert("礼物记录保存失败。");
+  return false;
+ }
+}
+
+function addWish(){
+ const name=document.getElementById("name").value.trim();
+ const message=document.getElementById("wish").value.trim();
+ const status=document.getElementById("status");
+
+ if(!name||!message){
+  status.textContent="请填写昵称和祝福内容哦！";
+  return;
+ }
+
+ data.unshift({
+  id:Date.now().toString()+Math.random().toString(16).slice(2),
+  name:name,
+  message:message,
+  likes:0,
+  replies:[],
+  receivedGifts:[],
+  time:new Date().toLocaleString()
+ });
+
+ if(save()){
+  document.getElementById("wish").value="";
+  status.textContent="✨ 祝福已经挂上圣诞树啦！";
+ }
+}
+
+function like(id){
+ const item=data.find(x=>x.id===id);
+ if(!item)return;
+ item.likes=(Number(item.likes)||0)+1;
+ save();
+}
+
+function reply(id){
+ const item=data.find(x=>x.id===id);
+ if(!item)return;
+
+ const input=document.getElementById("reply-"+id);
+ const name=document.getElementById("name").value.trim()||"圣诞好友";
+ const content=input.value.trim();
+
+ if(!content){
+  alert("先写下回复内容哦！");
+  return;
+ }
+
+ if(!Array.isArray(item.replies))item.replies=[];
+ item.replies.push({
+  name:name,
+  content:content,
+  time:new Date().toLocaleString()
+ });
+
+ if(save())input.value="";
+}
+
+function deleteWish(id){
+ if(!confirm("确定删除这条祝福吗？"))return;
+ const oldData=data;
+ data=data.filter(x=>x.id!==id);
+ if(!save())data=oldData;
+}
+
+function sendGift(gift){
+ const name=document.getElementById("name").value.trim()||"一位圣诞好友";
+
+ gifts.unshift({
+  name:name,
+  gift:gift,
+  time:new Date().toLocaleString()
+ });
+
+ if(!saveGifts())return;
+
+ document.getElementById("giftMessage").textContent=
+ "🎉 "+name+" 送出了一份 "+gift+"！愿温暖传递给每一位朋友！";
+}
+
+function giveGiftToWish(id,gift){
+ const item=data.find(x=>x.id===id);
+ if(!item)return;
+
+ if(!Array.isArray(item.receivedGifts))item.receivedGifts=[];
+ item.receivedGifts.push(gift);
+
+ if(save()){
+  document.getElementById("giftMessage").textContent=
+  "🎁 已送给 "+item.name+" 一份 "+gift+"！";
+ }
+}
+
+function exportMemories(){
+ const content={
+  wishes:data,
+  gifts:gifts,
+  exportedAt:new Date().toLocaleString()
+ };
+
+ const blob=new Blob(
+  ["老乐乐团 · 圣诞奇境回忆\n\n"+
+  JSON.stringify(content,null,2)],
+  {type:"application/json;charset=utf-8"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="老乐乐团圣诞回忆.json";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function render(){
+ const root=document.getElementById("wishes");
+ root.replaceChildren();
+
+ if(!data.length){
+  const empty=document.createElement("div");
+  empty.className="empty";
+  empty.textContent="第一份祝福，等你来写。";
+  root.append(empty);
+  return;
+ }
+
+ data.forEach(item=>{
+  if(!Array.isArray(item.replies))item.replies=[];
+  if(!Array.isArray(item.receivedGifts))item.receivedGifts=[];
+
+  const card=document.createElement("article");
+  card.className="wish";
+
+  const title=document.createElement("strong");
+  title.textContent="🎄 "+(item.name||"圣诞好友");
+
+  const message=document.createElement("p");
+  message.textContent=item.message||"";
+
+  const time=document.createElement("small");
+  time.textContent=item.time||"";
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const likeButton=document.createElement("button");
+  likeButton.textContent="❤️ "+(Number(item.likes)||0)+" 点赞";
+  likeButton.onclick=()=>like(item.id);
+
+  const deleteButton=document.createElement("button");
+  deleteButton.textContent="🗑 删除";
+  deleteButton.onclick=()=>deleteWish(item.id);
+
+  actions.append(likeButton,deleteButton);
+
+  const giftRow=document.createElement("div");
+  giftRow.className="actions";
+
+  ["⭐ 星星","🔔 铃铛","🎁 礼物盒"].forEach(gift=>{
+   const button=document.createElement("button");
+   button.textContent="送 "+gift;
+   button.onclick=()=>giveGiftToWish(item.id,gift);
+   giftRow.append(button);
+  });
+
+  const received=document.createElement("small");
+  received.textContent=item.receivedGifts.length
+   ?"🎁 收到的礼物："+item.receivedGifts.join("、")
+   :"暂未收到礼物";
+
+  const replyArea=document.createElement("div");
+  replyArea.className="reply-list";
+
+  const replyTitle=document.createElement("strong");
+  replyTitle.textContent="💬 回复（"+item.replies.length+"）";
+  replyArea.append(replyTitle);
+
+  item.replies.forEach(r=>{
+   const line=document.createElement("div");
+   line.className="reply";
+   line.textContent=(r.name||"好友")+"："+(r.content||"");
+   replyArea.append(line);
+  });
+
+  const replyInput=document.createElement("input");
+  replyInput.className="reply-input";
+  replyInput.id="reply-"+item.id;
+  replyInput.maxLength=200;
+  replyInput.placeholder="写一条温暖的回复……";
+
+  const replyButton=document.createElement("button");
+  replyButton.textContent="发送回复";
+  replyButton.onclick=()=>reply(item.id);
+
+  replyArea.append(replyInput,replyButton);
+
+  card.append(title,message,time,actions,giftRow,received,replyArea);
+  root.append(card);
+ });
+}
+
+function snow(){
+ const el=document.createElement("div");
+ el.className="snow";
+ el.textContent=Math.random()>.5?"❄":"✧";
+ el.style.left=Math.random()*100+"vw";
+ el.style.opacity=.3+Math.random()*.7;
+ el.style.fontSize=10+Math.random()*16+"px";
+ const duration=5+Math.random()*7;
+ el.style.animationDuration=duration+"s";
+ document.body.append(el);
+ setTimeout(()=>el.remove(),duration*1000);
+}
+
+render();
+setInterval(snow,250);
+</script>
+</body>
+</html>
